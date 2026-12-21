@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+
+{% block title %}Doctor Dashboard — Doctor Finder{% endblock %}
+
+{% block content %}
+<section class="df-page-header">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="df-avatar" style="background: #fff; color: var(--df-primary);">{{ doctor.initials }}</div>
+                <div>
+                    <span class="badge bg-white bg-opacity-25 text-white mb-1">Doctor Dashboard</span>
+                    <h1 class="h3 fw-bold mb-0">{{ doctor.full_name }}</h1>
+                    <p class="mb-0 text-white-50 small">{{ doctor.specialization }} &middot; {{ doctor.qualification }} &middot; ₹{{ doctor.consultation_fee }} fee</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'doctors:doctor_detail' doctor.pk %}" class="btn btn-light text-primary fw-bold">
+                    <i class="bi bi-eye me-1"></i>View Public Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-primary-subtle text-primary"><i class="bi bi-calendar2-week"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.total }}</div>
+                    <div class="small text-muted">Total Requests</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.pending }}</div>
+                    <div class="small text-muted">Pending Action</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.confirmed }}</div>
+                    <div class="small text-muted">Confirmed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-clipboard2-check"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.completed }}</div>
+                    <div class="small text-muted">Completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Appointment Requests -->
+        <div class="col-xl-8">
+            <div class="df-card p-4">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-calendar-check text-primary me-2"></i>Appointment Requests</h5>
+                    <ul class="nav df-filter-pills gap-1">
+                        <li class="nav-item">
+                            <a class="nav-link {% if status_filter == 'all' %}active{% endif %}" href="?status=all">All</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if status_filter == 'pending' %}active{% endif %}" href="?status=pending">Pending</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if status_filter == 'confirmed' %}active{% endif %}" href="?status=confirmed">Confirmed</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if status_filter == 'completed' %}active{% endif %}" href="?status=completed">Completed</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if status_filter == 'rejected' %}active{% endif %}" href="?status=rejected">Rejected</a>
+                        </li>
+                    </ul>
+                </div>
+
+                {% if appointments %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for appt in appointments %}
+                            <div class="border rounded-3 p-3">
+                                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                            <span class="fw-bold fs-6">{{ appt.patient.full_name }}</span>
+                                            <span class="badge rounded-pill {{ appt.status_badge_class }}">
+                                                {{ appt.get_status_display }}
+                                            </span>
+                                        </div>
+                                        <div class="small text-muted mb-2">
+                                            <i class="bi bi-calendar3 text-primary me-1"></i>{{ appt.appointment_date|date:"d M Y" }}
+                                            &middot;
+                                            <i class="bi bi-clock text-primary me-1"></i>{{ appt.appointment_time|time:"h:i A" }}
+                                            {% if appt.patient.phone %}
+                                                &middot; <i class="bi bi-telephone text-primary me-1"></i>{{ appt.patient.phone }}
+                                            {% endif %}
+                                        </div>
+                                        <div class="small bg-light rounded-2 p-2 mb-2">
+                                            <strong>Reason:</strong> {{ appt.reason }}
+                                        </div>
+                                        {% if appt.notes %}
+                                            <div class="small text-primary">
+                                                <i class="bi bi-chat-left-text me-1"></i><strong>Your Note:</strong> {{ appt.notes }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if appt.status == 'pending' or appt.status == 'confirmed' %}
+                                        <div class="flex-shrink-0" style="min-width: 220px;">
+                                            <form method="post" action="{% url 'doctors:update_appointment_status' appt.pk %}">
+                                                {% csrf_token %}
+                                                <div class="mb-2">
+                                                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional note for patient" value="{{ appt.notes }}">
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    {% if appt.status == 'pending' %}
+                                                        <button type="submit" name="action" value="confirm" class="btn btn-success btn-sm flex-grow-1">
+                                                            <i class="bi bi-check-lg me-1"></i>Confirm
+                                                        </button>
+                                                        <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm flex-grow-1" onclick="return confirm('Reject this appointment request?');">
+                                                            <i class="bi bi-x-lg me-1"></i>Reject
+                                                        </button>
+                                                    {% elif appt.status == 'confirmed' %}
+                                                        <button type="submit" name="action" value="complete" class="btn btn-primary btn-sm flex-grow-1">
+                                                            <i class="bi bi-check2-all me-1"></i>Complete
+                                                        </button>
+                                                        <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm" onclick="return confirm('Cancel/reject this confirmed appointment?');">
+                                                            Reject
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="df-empty-state">
+                        <i class="bi bi-inbox mb-2 d-block"></i>
+                        <h6 class="fw-bold">No Appointments Found</h6>
+                        <p class="text-muted small mb-0">
+                            {% if status_filter == 'all' %}
+                                You have not received any appointment requests yet.
+                            {% else %}
+                                No appointments match the "{{ status_filter }}" filter.
+                            {% endif %}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Manage Doctor Profile -->
+        <div class="col-xl-4">
+            <div class="df-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-gear text-primary me-2"></i>Manage Profile</h5>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.first_name.id_for_label }}">First Name</label>
+                            {{ profile_form.first_name }}
+                            {% for error in profile_form.first_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.last_name.id_for_label }}">Last Name</label>
+                            {{ profile_form.last_name }}
+                            {% for error in profile_form.last_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.email.id_for_label }}">Email</label>
+                            {{ profile_form.email }}
+                            {% for error in profile_form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.specialization.id_for_label }}">Specialization</label>
+                            {{ profile_form.specialization }}
+                            {% for error in profile_form.specialization.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.qualification.id_for_label }}">Qualification</label>
+                            {{ profile_form.qualification }}
+                            {% for error in profile_form.qualification.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.experience.id_for_label }}">Experience (Yrs)</label>
+                            {{ profile_form.experience }}
+                            {% for error in profile_form.experience.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.consultation_fee.id_for_label }}">Fee (₹)</label>
+                            {{ profile_form.consultation_fee }}
+                            {% for error in profile_form.consultation_fee.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.phone.id_for_label }}">Phone</label>
+                            {{ profile_form.phone }}
+                            {% for error in profile_form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.city.id_for_label }}">City</label>
+                            {{ profile_form.city }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.clinic_name.id_for_label }}">Clinic Name</label>
+                            {{ profile_form.clinic_name }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.clinic_address.id_for_label }}">Clinic Address</label>
+                            {{ profile_form.clinic_address }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.available_days.id_for_label }}">Available Days</label>
+                            {{ profile_form.available_days }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.available_time.id_for_label }}">Timings</label>
+                            {{ profile_form.available_time }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.bio.id_for_label }}">About / Bio</label>
+                            {{ profile_form.bio }}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                {{ profile_form.is_available }}
+                                <label class="form-check-label fw-semibold" for="{{ profile_form.is_available.id_for_label }}">
+                                    Accepting New Appointments
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-1"></i>Update Profile
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

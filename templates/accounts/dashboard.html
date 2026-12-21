@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Patient Dashboard — Doctor Finder{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="df-page-header">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="df-avatar bg-white text-primary" style="background: #fff; color: var(--df-primary);">
+                    {{ patient.initials }}
+                </div>
+                <div>
+                    <span class="badge bg-white bg-opacity-25 text-white mb-1">Patient Dashboard</span>
+                    <h1 class="h3 fw-bold mb-0">Hello, {{ patient.full_name }}</h1>
+                    <p class="mb-0 text-white-50 small">{{ patient.user.email }}{% if patient.phone %} · {{ patient.phone }}{% endif %}</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'doctors:doctor_list' %}" class="btn btn-light text-primary fw-bold">
+                    <i class="bi bi-search me-1"></i>Find a Doctor
+                </a>
+                <a href="{% url 'appointments:my_appointments' %}" class="btn btn-outline-light">
+                    <i class="bi bi-calendar-check me-1"></i>All Appointments
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-primary-subtle text-primary"><i class="bi bi-calendar2-week"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.total }}</div>
+                    <div class="small text-muted">Total Bookings</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.pending }}</div>
+                    <div class="small text-muted">Pending</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-success-subtle text-success"><i class="bi bi-check-circle"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.confirmed }}</div>
+                    <div class="small text-muted">Confirmed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="df-stat-card d-flex align-items-center gap-3">
+                <div class="df-stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-clipboard2-check"></i></div>
+                <div>
+                    <div class="fs-4 fw-bold">{{ stats.completed }}</div>
+                    <div class="small text-muted">Completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Upcoming Appointments -->
+        <div class="col-lg-7">
+            <div class="df-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>Upcoming Appointments</h5>
+                    <a href="{% url 'appointments:my_appointments' %}" class="small fw-semibold text-decoration-none">View History</a>
+                </div>
+
+                {% if upcoming_appointments %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for appt in upcoming_appointments %}
+                            <div class="border rounded-3 p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="df-avatar df-avatar-sm">{{ appt.doctor.initials }}</div>
+                                    <div>
+                                        <a href="{% url 'doctors:doctor_detail' appt.doctor.pk %}" class="fw-bold text-dark text-decoration-none">
+                                            {{ appt.doctor.full_name }}
+                                        </a>
+                                        <div class="small text-muted">{{ appt.doctor.specialization }}</div>
+                                        <div class="small text-primary fw-semibold mt-1">
+                                            <i class="bi bi-calendar3 me-1"></i>{{ appt.appointment_date|date:"d M Y" }}
+                                            &middot;
+                                            <i class="bi bi-clock me-1"></i>{{ appt.appointment_time|time:"h:i A" }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge rounded-pill {{ appt.status_badge_class }} px-3 py-2">
+                                        {{ appt.get_status_display }}
+                                    </span>
+                                    {% if appt.can_cancel %}
+                                        <form method="post" action="{% url 'appointments:cancel_appointment' appt.pk %}" onsubmit="return confirm('Cancel this appointment with {{ appt.doctor.full_name|escapejs }}?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="df-empty-state py-4">
+                        <i class="bi bi-calendar-x d-block mb-2"></i>
+                        <h6 class="fw-bold">No Upcoming Appointments</h6>
+                        <p class="text-muted small mb-3">Search doctors by specialty and book your next consultation.</p>
+                        <a href="{% url 'doctors:doctor_list' %}" class="btn btn-primary btn-sm">Browse Doctors</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Quick Doctor Search -->
+            <div class="df-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-search text-primary me-2"></i>Quick Doctor Search</h5>
+                <form method="get" action="{% url 'doctors:doctor_list' %}" class="row g-2">
+                    <div class="col-md-8">
+                        <input type="text" name="q" class="form-control" placeholder="Search by doctor name, specialization, or city...">
+                    </div>
+                    <div class="col-md-4 d-grid">
+                        <button type="submit" class="btn btn-primary">Search Doctors</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Patient Profile -->
+        <div class="col-lg-5">
+            <div class="df-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-gear text-primary me-2"></i>Update My Profile</h5>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.first_name.id_for_label }}">First Name</label>
+                            {{ profile_form.first_name }}
+                            {% for error in profile_form.first_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.last_name.id_for_label }}">Last Name</label>
+                            {{ profile_form.last_name }}
+                            {% for error in profile_form.last_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.email.id_for_label }}">Email</label>
+                            {{ profile_form.email }}
+                            {% for error in profile_form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ profile_form.phone.id_for_label }}">Phone</label>
+                            {{ profile_form.phone }}
+                            {% for error in profile_form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ profile_form.date_of_birth.id_for_label }}">Date of Birth</label>
+                            {{ profile_form.date_of_birth }}
+                            {% for error in profile_form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.gender.id_for_label }}">Gender</label>
+                            {{ profile_form.gender }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ profile_form.blood_group.id_for_label }}">Blood Group</label>
+                            {{ profile_form.blood_group }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ profile_form.address.id_for_label }}">Address</label>
+                            {{ profile_form.address }}
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-1"></i>Save Profile Changes
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

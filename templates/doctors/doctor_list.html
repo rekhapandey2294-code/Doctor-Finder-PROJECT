@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Doctors — Doctor Finder{% endblock %}
+
+{% block content %}
+<section class="df-page-header">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-white bg-opacity-25 text-white mb-2">Doctor Directory</span>
+                <h1 class="h2 fw-bold mb-1">Find Qualified Doctors Near You</h1>
+                <p class="text-white-50 mb-0">Browse verified specialists by name, specialization, city, experience, or consultation fee.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <span class="badge bg-white text-primary px-3 py-2 rounded-pill fs-6 fw-bold">
+                    {{ total_count }} Doctor{{ total_count|pluralize }} Found
+                </span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <!-- Filter Panel -->
+    <div class="df-card p-4 mb-4">
+        <form method="get" action="{% url 'doctors:doctor_list' %}">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4 col-lg-3">
+                    <label class="form-label" for="searchQuery">Search</label>
+                    <input id="searchQuery" type="text" name="q" value="{{ query }}" class="form-control" placeholder="Name, clinic, degree...">
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <label class="form-label" for="specFilter">Specialization</label>
+                    <select id="specFilter" name="specialization" class="form-select">
+                        <option value="">All Specializations</option>
+                        {% for spec in specializations %}
+                            <option value="{{ spec }}" {% if selected_specialization == spec %}selected{% endif %}>{{ spec }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="cityFilter">City</label>
+                    <input id="cityFilter" type="text" name="city" value="{{ selected_city }}" list="cityOptions" class="form-control" placeholder="Any city">
+                    <datalist id="cityOptions">
+                        {% for c in cities %}
+                            <option value="{{ c }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="sortFilter">Sort By</label>
+                    <select id="sortFilter" name="sort" class="form-select">
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
+                        <option value="experience" {% if sort_by == 'experience' %}selected{% endif %}>Most Experienced</option>
+                        <option value="fee_low" {% if sort_by == 'fee_low' %}selected{% endif %}>Fee: Low to High</option>
+                        <option value="fee_high" {% if sort_by == 'fee_high' %}selected{% endif %}>Fee: High to Low</option>
+                    </select>
+                </div>
+                <div class="col-md-8 col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="bi bi-funnel me-1"></i>Filter
+                    </button>
+                    {% if query or selected_specialization or selected_city or availability or sort_by != 'name' %}
+                        <a href="{% url 'doctors:doctor_list' %}" class="btn btn-outline-secondary" title="Reset filters">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="availability" value="available" id="availOnly" {% if availability == 'available' %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold text-muted" for="availOnly">
+                            Show only doctors currently accepting appointments
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="row g-4">
+        {% for doctor in doctors %}
+            <div class="col-md-6 col-lg-4">
+                <div class="df-card df-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="df-avatar">{{ doctor.initials }}</div>
+                            <div>
+                                <h5 class="fw-bold mb-1">
+                                    <a href="{% url 'doctors:doctor_detail' doctor.pk %}" class="text-dark text-decoration-none">
+                                        {{ doctor.full_name }}
+                                    </a>
+                                </h5>
+                                <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">
+                                    {{ doctor.specialization }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {% if doctor.is_available %}
+                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill">
+                                <i class="bi bi-check-circle-fill me-1"></i>Available
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle rounded-pill">
+                                <i class="bi bi-pause-circle me-1"></i>Currently Unavailable
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <ul class="list-unstyled small text-muted d-flex flex-column gap-2 mb-3">
+                        <li><i class="bi bi-mortarboard text-primary me-2"></i>{{ doctor.qualification }}</li>
+                        <li><i class="bi bi-briefcase text-primary me-2"></i>{{ doctor.experience }} year{{ doctor.experience|pluralize }} experience</li>
+                        {% if doctor.clinic_name or doctor.city %}
+                            <li>
+                                <i class="bi bi-geo-alt text-primary me-2"></i>
+                                {% if doctor.clinic_name %}{{ doctor.clinic_name }}{% endif %}{% if doctor.clinic_name and doctor.city %}, {% endif %}{% if doctor.city %}{{ doctor.city }}{% endif %}
+                            </li>
+                        {% endif %}
+                        <li><i class="bi bi-clock text-primary me-2"></i>{{ doctor.available_days }} &middot; {{ doctor.available_time }}</li>
+                    </ul>
+
+                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="small text-muted">Fee</div>
+                            <div class="fw-bold text-primary fs-5">₹{{ doctor.consultation_fee }}</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'doctors:doctor_detail' doctor.pk %}" class="btn btn-outline-primary btn-sm">
+                                View Profile
+                            </a>
+                            {% if doctor.is_available %}
+                                <a href="{% url 'appointments:book_appointment' doctor.pk %}" class="btn btn-primary btn-sm">
+                                    Book Now
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="df-card df-empty-state">
+                    <i class="bi bi-search mb-3 d-block"></i>
+                    <h5 class="fw-bold">No Doctors Matched Your Search</h5>
+                    <p class="text-muted mb-3">Try broadening your filters or clearing the search keywords.</p>
+                    <a href="{% url 'doctors:doctor_list' %}" class="btn btn-primary">Show All Doctors</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

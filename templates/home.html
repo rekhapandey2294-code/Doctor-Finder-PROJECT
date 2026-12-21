@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Doctor Finder — Find Trusted Doctors &amp; Book Appointments{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="df-hero py-5">
+    <div class="container py-lg-4 position-relative" style="z-index: 1;">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="df-hero-badge mb-3">
+                    <i class="bi bi-shield-check"></i> Trusted Medical Appointment Platform
+                </span>
+                <h1 class="display-5 fw-bold mb-3 lh-sm">
+                    Find the Right Doctor &amp; Book Your Appointment Easily
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Discover verified specialists, view qualifications, experience, and consultation fees, and schedule your visit online with instant tracking.
+                </p>
+
+                <!-- Quick Search Bar -->
+                <form method="get" action="{% url 'doctors:doctor_list' %}" class="df-search-bar mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 text-primary"><i class="bi bi-search"></i></span>
+                                <input type="text" name="q" class="form-control border-0 shadow-none" placeholder="Doctor name, clinic, or city">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="specialization" class="form-select border-0 shadow-none">
+                                <option value="">All Specializations</option>
+                                {% for spec in specializations %}
+                                    <option value="{{ spec }}">{{ spec }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-primary py-2">
+                                <i class="bi bi-search me-1"></i>Search
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center small text-white-50">
+                    <span><i class="bi bi-check-circle-fill text-info me-1"></i>Verified Doctors</span>
+                    <span><i class="bi bi-check-circle-fill text-info me-1"></i>Easy Rescheduling</span>
+                    <span><i class="bi bi-check-circle-fill text-info me-1"></i>Instant Status Updates</span>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="df-hero-card">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-activity me-2"></i>Platform Overview</h5>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-2 fw-bold">{{ stats.doctors }}</div>
+                                <div class="small text-white-50">Registered Doctors</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-2 fw-bold">{{ stats.specializations }}</div>
+                                <div class="small text-white-50">Specialties</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-2 fw-bold">{{ stats.patients }}</div>
+                                <div class="small text-white-50">Patients Served</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-2 fw-bold">{{ stats.appointments }}</div>
+                                <div class="small text-white-50">Appointments</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-grid gap-2">
+                        {% if not user.is_authenticated %}
+                            <a href="{% url 'accounts:register' %}" class="btn btn-light text-primary fw-bold">
+                                <i class="bi bi-person-plus me-1"></i>Create Patient Account
+                            </a>
+                            <a href="{% url 'accounts:doctor_register' %}" class="btn btn-outline-light fw-semibold">
+                                <i class="bi bi-hospital me-1"></i>Register as a Doctor
+                            </a>
+                        {% elif user.doctor_profile %}
+                            <a href="{% url 'doctors:dashboard' %}" class="btn btn-light text-primary fw-bold">
+                                <i class="bi bi-speedometer2 me-1"></i>Open Doctor Dashboard
+                            </a>
+                        {% elif user.patient_profile %}
+                            <a href="{% url 'accounts:dashboard' %}" class="btn btn-light text-primary fw-bold">
+                                <i class="bi bi-calendar-check me-1"></i>Go to My Dashboard
+                            </a>
+                        {% else %}
+                            <a href="{% url 'admin:index' %}" class="btn btn-light text-primary fw-bold">
+                                <i class="bi bi-shield-lock me-1"></i>Open Admin Panel
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Specializations -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
+            <div>
+                <span class="text-primary fw-bold small text-uppercase">Browse by Specialty</span>
+                <h2 class="fw-bold mb-0 mt-1">Medical Specializations</h2>
+            </div>
+            <a href="{% url 'doctors:doctor_list' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                View All Doctors <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3">
+            {% for item in spec_counts %}
+                <div class="col-6 col-md-4 col-lg-3">
+                    <a href="{% url 'doctors:doctor_list' %}?specialization={{ item.specialization|urlencode }}" class="df-spec-card">
+                        <span class="df-spec-icon"><i class="bi bi-heart-pulse"></i></span>
+                        <div>
+                            <div class="fw-bold small">{{ item.specialization }}</div>
+                            <div class="text-muted small">{{ item.count }} doctor{{ item.count|pluralize }}</div>
+                        </div>
+                    </a>
+                </div>
+            {% empty %}
+                {% for spec in specializations|slice:":8" %}
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <a href="{% url 'doctors:doctor_list' %}?specialization={{ spec|urlencode }}" class="df-spec-card">
+                            <span class="df-spec-icon"><i class="bi bi-heart-pulse"></i></span>
+                            <div>
+                                <div class="fw-bold small">{{ spec }}</div>
+                                <div class="text-muted small">Explore specialists</div>
+                            </div>
+                        </a>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Doctors -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
+            <div>
+                <span class="text-primary fw-bold small text-uppercase">Experienced Specialists</span>
+                <h2 class="fw-bold mb-0 mt-1">Featured Doctors</h2>
+            </div>
+            <a href="{% url 'doctors:doctor_list' %}" class="btn btn-primary btn-sm rounded-pill px-3">
+                Browse Full Directory <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% for doctor in featured_doctors %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="df-card df-card-hover p-4 h-100 d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="df-avatar">{{ doctor.initials }}</div>
+                            <div>
+                                <h5 class="fw-bold mb-1">{{ doctor.full_name }}</h5>
+                                <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">
+                                    {{ doctor.specialization }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-mortarboard me-1 text-primary"></i>{{ doctor.qualification }}
+                        </p>
+                        <p class="small text-muted mb-2">
+                            <i class="bi bi-briefcase me-1 text-primary"></i>{{ doctor.experience }} year{{ doctor.experience|pluralize }} experience
+                        </p>
+                        {% if doctor.city or doctor.clinic_name %}
+                            <p class="small text-muted mb-3">
+                                <i class="bi bi-geo-alt me-1 text-primary"></i>
+                                {% if doctor.clinic_name %}{{ doctor.clinic_name }}{% endif %}{% if doctor.clinic_name and doctor.city %}, {% endif %}{% if doctor.city %}{{ doctor.city }}{% endif %}
+                            </p>
+                        {% endif %}
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted">Consultation Fee</div>
+                                <div class="fw-bold text-primary fs-5">₹{{ doctor.consultation_fee }}</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'doctors:doctor_detail' doctor.pk %}" class="btn btn-outline-primary btn-sm">Profile</a>
+                                <a href="{% url 'appointments:book_appointment' doctor.pk %}" class="btn btn-primary btn-sm">Book</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="df-card df-empty-state">
+                        <i class="bi bi-person-badge mb-3 d-block"></i>
+                        <h5 class="fw-bold">No Doctors Registered Yet</h5>
+                        <p class="text-muted mb-3">Be the first specialist to join Doctor Finder and start accepting appointments.</p>
+                        <a href="{% url 'accounts:doctor_register' %}" class="btn btn-primary">
+                            <i class="bi bi-hospital me-1"></i>Register as a Doctor
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-bold small text-uppercase">Simple Process</span>
+            <h2 class="fw-bold mt-1">How Doctor Finder Works</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="df-card p-4 h-100 text-center">
+                    <div class="df-step-num mx-auto">1</div>
+                    <h5 class="fw-bold">Search &amp; Compare</h5>
+                    <p class="text-muted small mb-0">Filter doctors by specialization, city, experience, and consultation fee to find the best match.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="df-card p-4 h-100 text-center">
+                    <div class="df-step-num mx-auto">2</div>
+                    <h5 class="fw-bold">Book Your Slot</h5>
+                    <p class="text-muted small mb-0">Choose your preferred date and time, share your symptoms, and submit an appointment request securely.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="df-card p-4 h-100 text-center">
+                    <div class="df-step-num mx-auto">3</div>
+                    <h5 class="fw-bold">Get Confirmed</h5>
+                    <p class="text-muted small mb-0">Doctors review and confirm your request right from their dashboard. Track or cancel anytime.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

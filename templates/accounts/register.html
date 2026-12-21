@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if role == 'doctor' %}Doctor Registration{% else %}Patient Registration{% endif %} — Doctor Finder{% endblock %}
+
+{% block content %}
+<section class="df-auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 col-xl-8">
+                <div class="text-center mb-4">
+                    <div class="df-role-switcher mb-3">
+                        <a href="{% url 'accounts:register' %}" class="{% if role == 'patient' %}active{% endif %}">
+                            <i class="bi bi-person me-1"></i>Patient Signup
+                        </a>
+                        <a href="{% url 'accounts:doctor_register' %}" class="{% if role == 'doctor' %}active{% endif %}">
+                            <i class="bi bi-hospital me-1"></i>Doctor Signup
+                        </a>
+                    </div>
+                    <h1 class="h3 fw-bold mb-1">
+                        {% if role == 'doctor' %}
+                            Create Your Doctor Account
+                        {% else %}
+                            Create Your Patient Account
+                        {% endif %}
+                    </h1>
+                    <p class="text-muted mb-0">
+                        {% if role == 'doctor' %}
+                            List your practice, manage your profile, and handle appointment requests seamlessly.
+                        {% else %}
+                            Book appointments with trusted doctors and manage your health visits in one place.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="df-card p-4 p-md-5">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger rounded-3">
+                                {% for error in form.non_field_errors %}
+                                    <div><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <!-- Account Information -->
+                        <h6 class="text-primary fw-bold text-uppercase small mb-3">
+                            <i class="bi bi-person-badge me-1"></i>Account Information
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name *</label>
+                                {{ form.first_name }}
+                                {% for error in form.first_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name *</label>
+                                {{ form.last_name }}
+                                {% for error in form.last_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.username.id_for_label }}">Username *</label>
+                                {{ form.username }}
+                                {% for error in form.username.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.email.id_for_label }}">Email Address *</label>
+                                {{ form.email }}
+                                {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.password.id_for_label }}">Password *</label>
+                                {{ form.password }}
+                                {% for error in form.password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.confirm_password.id_for_label }}">Confirm Password *</label>
+                                {{ form.confirm_password }}
+                                {% for error in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        {% if role == 'doctor' %}
+                            <!-- Professional Information -->
+                            <h6 class="text-primary fw-bold text-uppercase small mb-3 pt-2 border-top">
+                                <i class="bi bi-briefcase-fill me-1"></i>Professional Details
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.specialization.id_for_label }}">Specialization *</label>
+                                    {{ form.specialization }}
+                                    {% for error in form.specialization.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.qualification.id_for_label }}">Qualification *</label>
+                                    {{ form.qualification }}
+                                    {% for error in form.qualification.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="{{ form.experience.id_for_label }}">Experience (Years) *</label>
+                                    {{ form.experience }}
+                                    {% for error in form.experience.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="{{ form.consultation_fee.id_for_label }}">Consultation Fee (₹) *</label>
+                                    {{ form.consultation_fee }}
+                                    {% for error in form.consultation_fee.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number *</label>
+                                    {{ form.phone }}
+                                    {% for error in form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.clinic_name.id_for_label }}">Clinic / Hospital Name</label>
+                                    {{ form.clinic_name }}
+                                    {% for error in form.clinic_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.city.id_for_label }}">City</label>
+                                    {{ form.city }}
+                                    {% for error in form.city.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.available_days.id_for_label }}">Available Days</label>
+                                    {{ form.available_days }}
+                                    {% for error in form.available_days.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.available_time.id_for_label }}">Available Timings</label>
+                                    {{ form.available_time }}
+                                    {% for error in form.available_time.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="{{ form.clinic_address.id_for_label }}">Clinic Address</label>
+                                    {{ form.clinic_address }}
+                                    {% for error in form.clinic_address.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="{{ form.bio.id_for_label }}">About / Bio</label>
+                                    {{ form.bio }}
+                                    {% for error in form.bio.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- Patient Details -->
+                            <h6 class="text-primary fw-bold text-uppercase small mb-3 pt-2 border-top">
+                                <i class="bi bi-card-list me-1"></i>Personal Details
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number *</label>
+                                    {{ form.phone }}
+                                    {% for error in form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.date_of_birth.id_for_label }}">Date of Birth</label>
+                                    {{ form.date_of_birth }}
+                                    {% for error in form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.gender.id_for_label }}">Gender</label>
+                                    {{ form.gender }}
+                                    {% for error in form.gender.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.blood_group.id_for_label }}">Blood Group</label>
+                                    {{ form.blood_group }}
+                                    {% for error in form.blood_group.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="{{ form.address.id_for_label }}">Address</label>
+                                    {{ form.address }}
+                                    {% for error in form.address.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle me-1"></i>
+                                {% if role == 'doctor' %}Register Doctor Account{% else %}Create Patient Account{% endif %}
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4 pt-3 border-top small text-muted">
+                        Already have an account?
+                        <a href="{% url 'accounts:login' %}" class="fw-bold text-primary text-decoration-none">Sign in here</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

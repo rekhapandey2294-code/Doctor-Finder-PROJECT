@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 from django.contrib.messages import constants as messages
 
@@ -41,8 +42,11 @@ ALLOWED_HOSTS = [
 ]
 
 RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
-if RENDER_EXTERNAL_HOSTNAME:
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+if os.environ.get('RENDER') and not ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.onrender.com')
 
 if DEBUG:
     for local_host in ('127.0.0.1', 'localhost'):
@@ -151,9 +155,13 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+_STATIC_MANIFEST = STATIC_ROOT / 'staticfiles.json'
+_RUNNING_COLLECTSTATIC = 'collectstatic' in sys.argv
+_USE_MANIFEST_STORAGE = (not DEBUG) and (_RUNNING_COLLECTSTATIC or _STATIC_MANIFEST.exists())
 
 STORAGES = {
     'default': {
@@ -162,11 +170,14 @@ STORAGES = {
     'staticfiles': {
         'BACKEND': (
             'whitenoise.storage.CompressedManifestStaticFilesStorage'
-            if not DEBUG
+            if _USE_MANIFEST_STORAGE
             else 'whitenoise.storage.CompressedStaticFilesStorage'
         ),
     },
 }
+
+if not _USE_MANIFEST_STORAGE:
+    WHITENOISE_USE_FINDERS = True
 
 
 # Security settings for production (HTTPS on Render)
@@ -198,5 +209,29 @@ MESSAGE_TAGS = {
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+
+# Logging (ensures tracebacks appear in Render logs when DEBUG=False)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'django.server': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
